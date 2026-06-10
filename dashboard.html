@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 9: frontend/dashboard.html
+  PURPOSE: Main dashboard — stats cards, upcoming tasks,
+           recent study sessions, quick nav to all pages.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f1117; --muted: #6b7280; --border: #e5e7eb;
+    --indigo: #4f46e5; --teal: #0d9488; --amber: #d97706;
+    --green: #16a34a; --red: #dc2626;
+    --bg: #f8fafc; --card: #ffffff; --radius: 14px;
+    --nav-w: 240px;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); display: flex; min-height: 100vh; }
+
+  /* ── nav ── */
+  nav {
+    width: var(--nav-w); background: var(--card); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 28px 16px; position: fixed;
+    top: 0; left: 0; height: 100vh; z-index: 10;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 36px; }
+  .nav-logo .icon { width: 36px; height: 36px; background: var(--indigo); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .nav-logo span { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+  .nav-link {
+    display: flex; align-items: center; gap: 12px; padding: 11px 12px;
+    border-radius: 10px; text-decoration: none; color: var(--muted);
+    font-size: 14px; font-weight: 500; transition: all .15s; margin-bottom: 4px;
+  }
+  .nav-link:hover { background: #f1f5f9; color: var(--ink); }
+  .nav-link.active { background: #eef2ff; color: var(--indigo); font-weight: 600; }
+  .nav-link .ni { font-size: 18px; width: 22px; text-align: center; }
+  .nav-spacer { flex: 1; }
+  .nav-user { padding: 12px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); }
+  .nav-user .name { font-weight: 600; font-size: 14px; }
+  .nav-user .email { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .nav-user button { margin-top: 10px; width: 100%; padding: 7px; background: none; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--muted); transition: all .15s; }
+  .nav-user button:hover { background: #fee2e2; color: var(--red); border-color: #fca5a5; }
+
+  /* ── main ── */
+  main { margin-left: var(--nav-w); flex: 1; padding: 36px 40px; }
+  .page-header { margin-bottom: 32px; }
+  .page-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; }
+  .page-header p  { color: var(--muted); margin-top: 6px; font-size: 15px; }
+
+  /* ── stat cards ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .stat-icon { font-size: 24px; }
+  .stat-value { font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; }
+  .stat-label { font-size: 13px; color: var(--muted); }
+  .stat-card.indigo .stat-value { color: var(--indigo); }
+  .stat-card.teal   .stat-value { color: var(--teal); }
+  .stat-card.amber  .stat-value { color: var(--amber); }
+  .stat-card.green  .stat-value { color: var(--green); }
+
+  /* ── two-col layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .section-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .section-card h3 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+  .task-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
+  }
+  .task-row:last-child { border-bottom: none; }
+  .priority-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .p-high   { background: var(--red); }
+  .p-medium { background: var(--amber); }
+  .p-low    { background: var(--green); }
+  .task-date { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+  .session-row {
+    padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .session-row:last-child { border-bottom: none; }
+  .session-badge {
+    background: #eef2ff; color: var(--indigo); border-radius: 6px;
+    padding: 2px 8px; font-size: 12px; font-weight: 600;
+  }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 32px 0; font-size: 14px; }
+
+  /* quick actions */
+  .quick-actions { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+  .qa-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--card); color: var(--ink); text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: all .15s; cursor: pointer;
+  }
+  .qa-btn:hover { border-color: var(--indigo); color: var(--indigo); background: #eef2ff; }
+
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { nav { display: none; } main { margin-left: 0; padding: 24px 16px; } }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar Nav ── -->
+<nav>
+  <div class="nav-logo">
+    <div class="icon">📚</div>
+    <span>StudyBuddy</span>
+  </div>
+  <a class="nav-link active" href="dashboard.html"><span class="ni">🏠</span> Dashboard</a>
+  <a class="nav-link" href="plans.html">         <span class="ni">📋</span> Study Plans</a>
+  <a class="nav-link" href="sessions.html">      <span class="ni">⏱️</span> Sessions</a>
+  <a class="nav-link" href="ai_chat.html">       <span class="ni">🤖</span> AI Tutor</a>
+  <a class="nav-link" href="profile.html">       <span class="ni">👤</span> Profile</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user">
+    <div class="name" id="nav-name">Loading…</div>
+    <div class="email" id="nav-email"></div>
+    <button onclick="API.logout()">Sign out</button>
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<main>
+  <div class="page-header">
+    <h2 id="greeting">Good day! 👋</h2>
+    <p>Here's where your studies stand today.</p>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="quick-actions">
+    <a class="qa-btn" href="plans.html">➕ New Study Plan</a>
+    <a class="qa-btn" href="sessions.html">⏱️ Log a Session</a>
+    <a class="qa-btn" href="ai_chat.html">🤖 Ask AI Tutor</a>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="stat-grid">
+    <div class="stat-card indigo">
+      <div class="stat-icon">📋</div>
+      <div class="stat-value" id="s-plans">–</div>
+      <div class="stat-label">Active Study Plans</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-icon">⏱️</div>
+      <div class="stat-value" id="s-hours">–</div>
+      <div class="stat-label">Total Hours Studied</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" id="s-done">–</div>
+      <div class="stat-label">Tasks Completed</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-value" id="s-week">–</div>
+      <div class="stat-label">Sessions This Week</div>
+    </div>
+  </div>
+
+  <!-- Two-column section -->
+  <div class="two-col">
+    <div class="section-card">
+      <h3>⚡ Upcoming Tasks</h3>
+      <div id="upcoming-tasks"><div class="empty-state">Loading…</div></div>
+    </div>
+    <div class="section-card">
+      <h3>📅 Recent Sessions</h3>
+      <div id="recent-sessions"><div class="empty-state">Loading…</div></div>
+    </div>
+  </div>
+</main>
+
+<script src="api.js"></script>
+<script>
+(async () => {
+  const ok = await API.init();
+  if (!ok) return;
+
+  const user = API.getUser();
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  document.getElementById("greeting").textContent  = `${greet}, ${user.name}! 👋`;
+  document.getElementById("nav-name").textContent  = user.name;
+  document.getElementById("nav-email").textContent = user.email;
+
+  try {
+    const stats = await API.get("/stats");
+    document.getElementById("s-plans").textContent = stats.total_plans;
+    document.getElementById("s-hours").textContent = stats.total_study_hours + "h";
+    document.getElementById("s-done").textContent  = stats.completed_tasks;
+    document.getElementById("s-week").textContent  = stats.sessions_this_week;
+
+    // upcoming tasks
+    const taskEl = document.getElementById("upcoming-tasks");
+    if (stats.upcoming_tasks.length === 0) {
+      taskEl.innerHTML = '<div class="empty-state">No upcoming tasks — <a href="plans.html">add one</a></div>';
+    } else {
+      taskEl.innerHTML = stats.upcoming_tasks.map(t => `
+        <div class="task-row">
+          <div class="priority-dot p-${t.priority}"></div>
+          <span>${t.title}</span>
+          <span class="task-date">${t.due_date || "No date"}</span>
+        </div>`).join("");
+    }
+
+    // recent sessions
+    const sessEl = document.getElementById("recent-sessions");
+    if (stats.recent_sessions.length === 0) {
+      sessEl.innerHTML = '<div class="empty-state">No sessions yet — <a href="sessions.html">log one</a></div>';
+    } else {
+      sessEl.innerHTML = stats.recent_sessions.map(s => `
+        <div class="session-row">
+          <span>${s.subject}</span>
+          <span class="session-badge">${s.duration} min</span>
+        </div>`).join("");
+    }
+  } catch(e) {
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

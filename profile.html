@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 13: frontend/profile.html
+  PURPOSE: User profile — account details, stats summary,
+           change name/password (can be extended),
+           and delete account option.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – Profile</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{--ink:#0f1117;--muted:#6b7280;--border:#e5e7eb;--indigo:#4f46e5;--teal:#0d9488;--red:#dc2626;--bg:#f8fafc;--card:#fff;--radius:14px;--nav-w:240px;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh;}
+  nav{width:var(--nav-w);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;position:fixed;top:0;left:0;height:100vh;z-index:10;}
+  .nav-logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:36px;}
+  .nav-logo .icon{width:36px;height:36px;background:var(--indigo);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .nav-logo span{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;}
+  .nav-link{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;transition:all .15s;margin-bottom:4px;}
+  .nav-link:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-link.active{background:#eef2ff;color:var(--indigo);font-weight:600;}
+  .nav-link .ni{font-size:18px;width:22px;text-align:center;}
+  .nav-spacer{flex:1;}
+  .nav-user{padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);}
+  .nav-user .name{font-weight:600;font-size:14px;}
+  .nav-user .email{font-size:12px;color:var(--muted);margin-top:2px;}
+  .nav-user button{margin-top:10px;width:100%;padding:7px;background:none;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s;}
+  .nav-user button:hover{background:#fee2e2;color:var(--red);border-color:#fca5a5;}
+  main{margin-left:var(--nav-w);flex:1;padding:36px 40px;max-width:800px;}
+  .page-header{margin-bottom:32px;}
+  .page-header h2{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;}
+  .page-header p{color:var(--muted);margin-top:6px;}
+
+  /* profile hero */
+  .profile-hero{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px;display:flex;gap:24px;align-items:center;margin-bottom:24px;}
+  .profile-avatar{width:72px;height:72px;background:linear-gradient(135deg,#4f46e5,#0d9488);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;}
+  .profile-name{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;}
+  .profile-email{color:var(--muted);font-size:15px;margin-top:4px;}
+  .profile-since{font-size:13px;color:var(--muted);margin-top:8px;}
+  .member-badge{display:inline-block;background:#eef2ff;color:var(--indigo);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;margin-top:8px;}
+
+  /* stat row */
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+  .stat-mini{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+  .stat-mini .val{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;color:var(--indigo);}
+  .stat-mini .lbl{font-size:12px;color:var(--muted);margin-top:4px;}
+
+  /* section card */
+  .section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:20px;}
+  .section-card h3{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;margin-bottom:20px;}
+  .info-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f1f5f9;font-size:14px;}
+  .info-row:last-child{border-bottom:none;}
+  .info-label{color:var(--muted);font-size:13px;}
+  .info-value{font-weight:500;}
+
+  /* danger zone */
+  .danger-zone{background:#fff5f5;border:1px solid #fecaca;border-radius:var(--radius);padding:28px;}
+  .danger-zone h3{color:var(--red);font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;}
+  .danger-zone p{font-size:14px;color:var(--muted);margin-bottom:16px;}
+  .btn-danger{padding:10px 20px;background:var(--red);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s;}
+  .btn-danger:hover{background:#b91c1c;}
+  .btn-logout{padding:10px 20px;background:none;border:1.5px solid var(--border);border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s;}
+  .btn-logout:hover{border-color:var(--ink);color:var(--ink);}
+  .btn-row{display:flex;gap:12px;}
+
+  @media(max-width:700px){nav{display:none;}main{margin-left:0;padding:24px 16px;}.stat-row{grid-template-columns:1fr 1fr;}.profile-hero{flex-direction:column;text-align:center;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo"><div class="icon">📚</div><span>StudyBuddy</span></div>
+  <a class="nav-link" href="dashboard.html"><span class="ni">🏠</span> Dashboard</a>
+  <a class="nav-link" href="plans.html"><span class="ni">📋</span> Study Plans</a>
+  <a class="nav-link" href="sessions.html"><span class="ni">⏱️</span> Sessions</a>
+  <a class="nav-link" href="ai_chat.html"><span class="ni">🤖</span> AI Tutor</a>
+  <a class="nav-link active" href="profile.html"><span class="ni">👤</span> Profile</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user">
+    <div class="name" id="nav-name">…</div>
+    <div class="email" id="nav-email"></div>
+    <button onclick="API.logout()">Sign out</button>
+  </div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <h2>Your Profile</h2>
+    <p>Account info and study statistics.</p>
+  </div>
+
+  <!-- Profile hero -->
+  <div class="profile-hero">
+    <div class="profile-avatar">🎓</div>
+    <div>
+      <div class="profile-name" id="p-name">Loading…</div>
+      <div class="profile-email" id="p-email"></div>
+      <div class="profile-since" id="p-since"></div>
+      <div class="member-badge">✅ Active Member</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat-mini"><div class="val" id="ps-plans">–</div><div class="lbl">Plans Created</div></div>
+    <div class="stat-mini"><div class="val" id="ps-hours">–</div><div class="lbl">Hours Studied</div></div>
+    <div class="stat-mini"><div class="val" id="ps-done">–</div><div class="lbl">Tasks Done</div></div>
+    <div class="stat-mini"><div class="val" id="ps-week">–</div><div class="lbl">Sessions This Week</div></div>
+  </div>
+
+  <!-- Account info -->
+  <div class="section-card">
+    <h3>Account Details</h3>
+    <div class="info-row"><span class="info-label">Full Name</span><span class="info-value" id="d-name">–</span></div>
+    <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="d-email">–</span></div>
+    <div class="info-row"><span class="info-label">Member since</span><span class="info-value" id="d-since">–</span></div>
+    <div class="info-row"><span class="info-label">Last login</span><span class="info-value" id="d-login">–</span></div>
+    <div class="info-row"><span class="info-label">Session storage</span><span class="info-value">🔐 Auto-login enabled (auth token saved)</span></div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="danger-zone">
+    <h3>⚠️ Sign Out &amp; Session</h3>
+    <p>Signing out removes your saved auth token. You'll need to enter your password next time.</p>
+    <div class="btn-row">
+      <button class="btn-logout" onclick="API.logout()">Sign Out</button>
+    </div>
+  </div>
+</main>
+
+<script src="api.js"></script>
+<script>
+(async () => {
+  const ok = await API.init();
+  if (!ok) return;
+
+  const u = API.getUser();
+  document.getElementById("nav-name").textContent  = u.name;
+  document.getElementById("nav-email").textContent = u.email;
+
+  // Full profile from /me
+  try {
+    const me = await API.get("/auth/me");
+    document.getElementById("p-name").textContent   = me.name;
+    document.getElementById("p-email").textContent  = me.email;
+    document.getElementById("d-name").textContent   = me.name;
+    document.getElementById("d-email").textContent  = me.email;
+
+    const since = new Date(me.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+    const login = me.last_login ? new Date(me.last_login).toLocaleString() : "–";
+    document.getElementById("p-since").textContent  = "Member since " + since;
+    document.getElementById("d-since").textContent  = since;
+    document.getElementById("d-login").textContent  = login;
+  } catch(e) { console.error(e); }
+
+  // Stats
+  try {
+    const stats = await API.get("/stats");
+    document.getElementById("ps-plans").textContent = stats.total_plans;
+    document.getElementById("ps-hours").textContent = stats.total_study_hours + "h";
+    document.getElementById("ps-done").textContent  = stats.completed_tasks;
+    document.getElementById("ps-week").textContent  = stats.sessions_this_week;
+  } catch(e) { console.error(e); }
+})();
+</script>
+</body>
+</html>

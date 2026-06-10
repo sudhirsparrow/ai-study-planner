@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 8: frontend/login.html
+  PURPOSE: Login + Register page. Stores auth_id on success
+           so users are silently re-logged in on return visits.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – Sign In</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:    #0f1117;
+    --muted:  #6b7280;
+    --border: #e5e7eb;
+    --indigo: #4f46e5;
+    --indigo-dark: #3730a3;
+    --teal:   #0d9488;
+    --bg:     #f8fafc;
+    --card:   #ffffff;
+    --danger: #ef4444;
+    --radius: 14px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-image: radial-gradient(ellipse at 30% 20%, #eef2ff 0%, transparent 50%),
+                      radial-gradient(ellipse at 70% 80%, #f0fdfa 0%, transparent 50%);
+  }
+
+  .wrapper {
+    display: flex;
+    gap: 64px;
+    align-items: center;
+    max-width: 900px;
+    width: 100%;
+  }
+
+  /* ── brand panel ── */
+  .brand { flex: 1; }
+  .brand-logo {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+  }
+  .brand-logo .icon {
+    width: 48px; height: 48px; background: var(--indigo);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .brand-logo h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px; font-weight: 700; color: var(--ink);
+  }
+  .brand-tagline {
+    font-size: 17px; color: var(--muted); line-height: 1.7; margin-bottom: 40px;
+  }
+  .feature-list { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .feature-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    font-size: 15px; color: #374151;
+  }
+  .feature-list .dot {
+    width: 28px; height: 28px; min-width: 28px;
+    background: #eef2ff; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+
+  /* ── card ── */
+  .card {
+    flex: 1; background: var(--card); border-radius: var(--radius);
+    padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+
+  /* ── tabs ── */
+  .tabs {
+    display: flex; border-bottom: 2px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .tab-btn {
+    flex: 1; padding: 12px; background: none; border: none;
+    font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -2px; transition: all .2s;
+  }
+  .tab-btn.active { color: var(--indigo); border-bottom-color: var(--indigo); }
+
+  /* ── form ── */
+  .form { display: none; flex-direction: column; gap: 20px; }
+  .form.active { display: flex; }
+
+  label { display: flex; flex-direction: column; gap: 6px;
+    font-size: 13px; font-weight: 500; color: #374151; }
+  input {
+    padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 15px; font-family: inherit; color: var(--ink);
+    transition: border-color .2s; outline: none;
+    background: var(--bg);
+  }
+  input:focus { border-color: var(--indigo); background: #fff; }
+
+  .btn {
+    padding: 13px; background: var(--indigo); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer; transition: background .2s;
+  }
+  .btn:hover { background: var(--indigo-dark); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+  .error-msg {
+    background: #fef2f2; border: 1px solid #fecaca;
+    color: var(--danger); border-radius: 8px; padding: 10px 14px;
+    font-size: 13px; display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .success-msg {
+    background: #f0fdfa; border: 1px solid #99f6e4;
+    color: #0f766e; border-radius: 8px; padding: 10px 14px;
+    font-size: 13px; display: none;
+  }
+  .success-msg.show { display: block; }
+
+  @media (max-width: 700px) {
+    .wrapper { flex-direction: column; gap: 32px; }
+    .brand { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Brand panel -->
+  <div class="brand">
+    <div class="brand-logo">
+      <div class="icon">📚</div>
+      <h1>StudyBuddy</h1>
+    </div>
+    <p class="brand-tagline">
+      Your AI-powered study planner. Build plans, track progress,
+      and chat with a real AI tutor — anytime you need it.
+    </p>
+    <ul class="feature-list">
+      <li><span class="dot">🧠</span> Real AI chat — ask anything, get tutor-quality answers</li>
+      <li><span class="dot">📋</span> Build study plans with tasks and deadlines</li>
+      <li><span class="dot">⏱️</span> Log your study sessions and track hours</li>
+      <li><span class="dot">📊</span> Dashboard shows your progress at a glance</li>
+      <li><span class="dot">🔐</span> Your account stays logged in — no repeated sign-ins</li>
+    </ul>
+  </div>
+
+  <!-- Auth card -->
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('login')">Sign In</button>
+      <button class="tab-btn"       onclick="showTab('register')">Create Account</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-error"   class="error-msg"></div>
+    <div id="login-success" class="success-msg"></div>
+    <form class="form active" id="login-form" onsubmit="doLogin(event)">
+      <label>Email<input type="email" id="l-email" placeholder="you@example.com" required /></label>
+      <label>Password<input type="password" id="l-pass" placeholder="••••••••" required /></label>
+      <button class="btn" type="submit" id="login-btn">Sign In</button>
+    </form>
+
+    <!-- REGISTER FORM -->
+    <div id="reg-error"   class="error-msg"></div>
+    <div id="reg-success" class="success-msg"></div>
+    <form class="form" id="reg-form" onsubmit="doRegister(event)">
+      <label>Full Name<input type="text"     id="r-name"  placeholder="Your name" required /></label>
+      <label>Email    <input type="email"    id="r-email" placeholder="you@example.com" required /></label>
+      <label>Password <input type="password" id="r-pass"  placeholder="At least 6 characters" required /></label>
+      <button class="btn" type="submit" id="reg-btn">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  // If already logged in → go to dashboard
+  (async () => {
+    const ok = await API.init();
+    if (ok) window.location.href = "dashboard.html";
+  })();
+
+  function showTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach((b, i) =>
+      b.classList.toggle("active", (i === 0) === (tab === "login"))
+    );
+    document.getElementById("login-form").classList.toggle("active", tab === "login");
+    document.getElementById("reg-form").classList.toggle("active", tab === "register");
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 5000);
+  }
+  function showSuccess(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.classList.add("show");
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById("login-btn");
+    btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      await API.login(
+        document.getElementById("l-email").value,
+        document.getElementById("l-pass").value
+      );
+      showSuccess("login-success", "Welcome back! Redirecting…");
+      setTimeout(() => window.location.href = "dashboard.html", 800);
+    } catch(err) {
+      showError("login-error", err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "Sign In";
+    }
+  }
+
+  async function doRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById("reg-btn");
+    btn.disabled = true; btn.textContent = "Creating account…";
+    try {
+      await API.register(
+        document.getElementById("r-name").value,
+        document.getElementById("r-email").value,
+        document.getElementById("r-pass").value
+      );
+      showSuccess("reg-success", "Account created! Redirecting…");
+      setTimeout(() => window.location.href = "dashboard.html", 800);
+    } catch(err) {
+      showError("reg-error", err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "Create Account";
+    }
+  }
+</script>
+</body>
+</html>

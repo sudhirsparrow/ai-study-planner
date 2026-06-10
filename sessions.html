@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 12: frontend/sessions.html
+  PURPOSE: Log study sessions (subject + duration + notes).
+           View history of all past sessions.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – Sessions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{--ink:#0f1117;--muted:#6b7280;--border:#e5e7eb;--indigo:#4f46e5;--teal:#0d9488;--red:#dc2626;--bg:#f8fafc;--card:#fff;--radius:14px;--nav-w:240px;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh;}
+  nav{width:var(--nav-w);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;position:fixed;top:0;left:0;height:100vh;z-index:10;}
+  .nav-logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:36px;}
+  .nav-logo .icon{width:36px;height:36px;background:var(--indigo);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .nav-logo span{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;}
+  .nav-link{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;transition:all .15s;margin-bottom:4px;}
+  .nav-link:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-link.active{background:#eef2ff;color:var(--indigo);font-weight:600;}
+  .nav-link .ni{font-size:18px;width:22px;text-align:center;}
+  .nav-spacer{flex:1;}
+  .nav-user{padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);}
+  .nav-user .name{font-weight:600;font-size:14px;}
+  .nav-user .email{font-size:12px;color:var(--muted);margin-top:2px;}
+  .nav-user button{margin-top:10px;width:100%;padding:7px;background:none;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s;}
+  .nav-user button:hover{background:#fee2e2;color:var(--red);border-color:#fca5a5;}
+  main{margin-left:var(--nav-w);flex:1;padding:36px 40px;}
+  .page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;}
+  .page-header h2{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;}
+  .page-header p{color:var(--muted);margin-top:6px;font-size:15px;}
+
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start;}
+
+  /* log form */
+  .log-form{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+  .log-form h3{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:24px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+  .form-group label{font-size:13px;font-weight:500;color:#374151;}
+  .form-group input,.form-group select,.form-group textarea{padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:14px;font-family:inherit;color:var(--ink);outline:none;transition:border-color .2s;}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--indigo);}
+  .btn-primary{width:100%;padding:13px;background:var(--indigo);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:background .2s;margin-top:4px;}
+  .btn-primary:hover{background:#3730a3;}
+  .success-msg{background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;border-radius:8px;padding:10px 14px;font-size:13px;display:none;margin-top:12px;}
+  .success-msg.show{display:block;}
+
+  /* sessions list */
+  .sessions-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+  .sessions-panel h3{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px;}
+  .session-card{border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;display:flex;gap:16px;align-items:center;}
+  .session-duration{background:#eef2ff;color:var(--indigo);border-radius:10px;padding:10px 14px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;min-width:72px;text-align:center;line-height:1.2;}
+  .session-duration small{display:block;font-size:11px;font-weight:400;color:var(--muted);}
+  .session-info{flex:1;}
+  .session-subject{font-weight:600;font-size:15px;margin-bottom:3px;}
+  .session-notes{font-size:13px;color:var(--muted);}
+  .session-date{font-size:12px;color:var(--muted);margin-top:4px;}
+  .empty-state{text-align:center;color:var(--muted);padding:40px 0;font-size:14px;}
+
+  @media(max-width:900px){.layout{grid-template-columns:1fr;}}
+  @media(max-width:700px){nav{display:none;}main{margin-left:0;padding:24px 16px;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo"><div class="icon">📚</div><span>StudyBuddy</span></div>
+  <a class="nav-link" href="dashboard.html"><span class="ni">🏠</span> Dashboard</a>
+  <a class="nav-link" href="plans.html"><span class="ni">📋</span> Study Plans</a>
+  <a class="nav-link active" href="sessions.html"><span class="ni">⏱️</span> Sessions</a>
+  <a class="nav-link" href="ai_chat.html"><span class="ni">🤖</span> AI Tutor</a>
+  <a class="nav-link" href="profile.html"><span class="ni">👤</span> Profile</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user">
+    <div class="name" id="nav-name">…</div>
+    <div class="email" id="nav-email"></div>
+    <button onclick="API.logout()">Sign out</button>
+  </div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <div><h2>Study Sessions</h2><p>Log your study time and see your history.</p></div>
+  </div>
+  <div class="layout">
+    <!-- Log form -->
+    <div class="log-form">
+      <h3>⏱ Log a Session</h3>
+      <div class="form-group"><label>Subject</label><input id="s-subject" placeholder="e.g. Chemistry" /></div>
+      <div class="form-group"><label>Duration (minutes)</label><input type="number" id="s-duration" placeholder="45" min="1" /></div>
+      <div class="form-group"><label>Notes (optional)</label><textarea id="s-notes" rows="3" placeholder="What did you cover?"></textarea></div>
+      <button class="btn-primary" onclick="logSession()">Save Session</button>
+      <div class="success-msg" id="log-success">Session logged! ✅</div>
+    </div>
+
+    <!-- History -->
+    <div class="sessions-panel">
+      <h3>📅 Session History</h3>
+      <div id="sessions-list"><div class="empty-state">Loading…</div></div>
+    </div>
+  </div>
+</main>
+
+<script src="api.js"></script>
+<script>
+(async () => {
+  const ok = await API.init();
+  if (!ok) return;
+  const u = API.getUser();
+  document.getElementById("nav-name").textContent  = u.name;
+  document.getElementById("nav-email").textContent = u.email;
+  loadSessions();
+})();
+
+async function loadSessions() {
+  try {
+    const sessions = await API.get("/sessions");
+    const el = document.getElementById("sessions-list");
+    if (!sessions.length) {
+      el.innerHTML = '<div class="empty-state">No sessions logged yet.<br>Log your first one on the left!</div>';
+      return;
+    }
+    el.innerHTML = sessions.map(s => `
+      <div class="session-card">
+        <div class="session-duration">${s.duration}<small>min</small></div>
+        <div class="session-info">
+          <div class="session-subject">${s.subject}</div>
+          ${s.notes ? `<div class="session-notes">${s.notes}</div>` : ""}
+          <div class="session-date">📅 ${s.date}</div>
+        </div>
+      </div>`).join("");
+  } catch(e) { console.error(e); }
+}
+
+async function logSession() {
+  const subject  = document.getElementById("s-subject").value.trim();
+  const duration = document.getElementById("s-duration").value;
+  if (!subject || !duration) { alert("Subject and duration are required."); return; }
+  try {
+    await API.post("/sessions", {
+      subject,
+      duration: parseInt(duration),
+      notes: document.getElementById("s-notes").value.trim(),
+    });
+    document.getElementById("s-subject").value  = "";
+    document.getElementById("s-duration").value = "";
+    document.getElementById("s-notes").value    = "";
+    const ok = document.getElementById("log-success");
+    ok.classList.add("show");
+    setTimeout(() => ok.classList.remove("show"), 3000);
+    loadSessions();
+  } catch(e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

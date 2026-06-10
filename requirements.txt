@@ -1,0 +1,12 @@
+# =============================================================
+#  FILE 6: backend/requirements.txt
+#  Install with:  pip install -r requirements.txt
+# =============================================================
+
+flask==3.0.3
+flask-cors==4.0.1
+flask-bcrypt==1.0.1
+flask-jwt-extended==4.6.0
+anthropic==0.28.0
+python-dotenv==1.0.1
+httpx>=0.24.0

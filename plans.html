@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 10: frontend/plans.html
+  PURPOSE: Study Plans — create plans, add tasks, mark done.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – Study Plans</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink:#0f1117;--muted:#6b7280;--border:#e5e7eb;--indigo:#4f46e5;
+    --teal:#0d9488;--red:#dc2626;--amber:#d97706;--green:#16a34a;
+    --bg:#f8fafc;--card:#fff;--radius:14px;--nav-w:240px;
+  }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); display:flex; min-height:100vh; }
+  nav { width:var(--nav-w);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;position:fixed;top:0;left:0;height:100vh;z-index:10; }
+  .nav-logo { display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:36px; }
+  .nav-logo .icon { width:36px;height:36px;background:var(--indigo);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px; }
+  .nav-logo span { font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700; }
+  .nav-link { display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;transition:all .15s;margin-bottom:4px; }
+  .nav-link:hover { background:#f1f5f9;color:var(--ink); }
+  .nav-link.active { background:#eef2ff;color:var(--indigo);font-weight:600; }
+  .nav-link .ni { font-size:18px;width:22px;text-align:center; }
+  .nav-spacer { flex:1; }
+  .nav-user { padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border); }
+  .nav-user .name { font-weight:600;font-size:14px; }
+  .nav-user .email { font-size:12px;color:var(--muted);margin-top:2px; }
+  .nav-user button { margin-top:10px;width:100%;padding:7px;background:none;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s; }
+  .nav-user button:hover { background:#fee2e2;color:var(--red);border-color:#fca5a5; }
+  main { margin-left:var(--nav-w);flex:1;padding:36px 40px; }
+  .page-header { display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px; }
+  .page-header h2 { font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700; }
+  .page-header p { color:var(--muted);margin-top:6px;font-size:15px; }
+
+  /* ── primary btn ── */
+  .btn-primary { padding:11px 20px;background:var(--indigo);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:background .2s; }
+  .btn-primary:hover { background:#3730a3; }
+
+  /* ── plan card ── */
+  .plans-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px; }
+  .plan-card { background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;cursor:pointer;transition:box-shadow .15s; }
+  .plan-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.1); }
+  .plan-subject { font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--indigo);font-weight:600;margin-bottom:8px; }
+  .plan-title { font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px; }
+  .plan-meta { font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px; }
+  .plan-status { display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600; }
+  .plan-status.active   { background:#dcfce7;color:#166534; }
+  .plan-status.complete { background:#e0e7ff;color:#3730a3; }
+  .task-count { font-size:12px;color:var(--muted); }
+  .empty-state { text-align:center;color:var(--muted);padding:64px 0;font-size:15px; }
+  .empty-state a { color:var(--indigo);text-decoration:none; }
+
+  /* ── modal ── */
+  .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:none;align-items:center;justify-content:center;padding:24px; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--card);border-radius:var(--radius);padding:32px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto; }
+  .modal h3 { font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin-bottom:24px; }
+  .form-group { display:flex;flex-direction:column;gap:6px;margin-bottom:16px; }
+  .form-group label { font-size:13px;font-weight:500;color:#374151; }
+  .form-group input,.form-group select,.form-group textarea {
+    padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;
+    font-size:14px;font-family:inherit;color:var(--ink);outline:none;transition:border-color .2s;
+  }
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus { border-color:var(--indigo); }
+  .modal-footer { display:flex;gap:10px;justify-content:flex-end;margin-top:24px; }
+  .btn-ghost { padding:10px 18px;background:none;border:1.5px solid var(--border);border-radius:10px;font-size:14px;cursor:pointer;transition:all .15s; }
+  .btn-ghost:hover { border-color:var(--muted); }
+
+  /* ── plan detail ── */
+  .detail-header { display:flex;align-items:center;gap:12px;margin-bottom:28px; }
+  .back-btn { background:none;border:1.5px solid var(--border);border-radius:9px;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s; }
+  .back-btn:hover { border-color:var(--ink);color:var(--ink); }
+  .task-list { display:flex;flex-direction:column;gap:8px;margin-bottom:20px; }
+  .task-item {
+    display:flex;align-items:center;gap:12px;padding:12px 16px;
+    background:var(--card);border:1px solid var(--border);border-radius:10px;
+  }
+  .task-item.done { opacity:.5; }
+  .task-item input[type=checkbox] { width:16px;height:16px;cursor:pointer;accent-color:var(--indigo); }
+  .task-item .t-title { flex:1;font-size:14px; }
+  .task-item .t-title.done-text { text-decoration:line-through; }
+  .task-item .t-date { font-size:12px;color:var(--muted); }
+  .p-badge { padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700; }
+  .p-high   { background:#fee2e2;color:#991b1b; }
+  .p-medium { background:#fef3c7;color:#92400e; }
+  .p-low    { background:#dcfce7;color:#166534; }
+  .del-btn { background:none;border:none;cursor:pointer;color:#fca5a5;font-size:16px;transition:color .15s;padding:4px; }
+  .del-btn:hover { color:var(--red); }
+
+  @media(max-width:700px){nav{display:none;}main{margin-left:0;padding:24px 16px;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><div class="icon">📚</div><span>StudyBuddy</span></div>
+  <a class="nav-link" href="dashboard.html"><span class="ni">🏠</span> Dashboard</a>
+  <a class="nav-link active" href="plans.html"><span class="ni">📋</span> Study Plans</a>
+  <a class="nav-link" href="sessions.html"><span class="ni">⏱️</span> Sessions</a>
+  <a class="nav-link" href="ai_chat.html"><span class="ni">🤖</span> AI Tutor</a>
+  <a class="nav-link" href="profile.html"><span class="ni">👤</span> Profile</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user">
+    <div class="name" id="nav-name">…</div>
+    <div class="email" id="nav-email"></div>
+    <button onclick="API.logout()">Sign out</button>
+  </div>
+</nav>
+
+<main id="main-content">
+  <!-- Plan list view -->
+  <div id="list-view">
+    <div class="page-header">
+      <div><h2>Study Plans</h2><p>Organise your subjects and tasks.</p></div>
+      <button class="btn-primary" onclick="openNewPlanModal()">+ New Plan</button>
+    </div>
+    <div class="plans-grid" id="plans-grid">
+      <div class="empty-state">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Plan detail view -->
+  <div id="detail-view" style="display:none">
+    <div class="detail-header">
+      <button class="back-btn" onclick="showList()">← Back to Plans</button>
+      <div style="flex:1">
+        <div class="plan-subject" id="d-subject"></div>
+        <h2 style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700" id="d-title"></h2>
+      </div>
+      <button class="btn-primary" onclick="openAddTaskModal()">+ Add Task</button>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:28px;font-size:14px;color:var(--muted)">
+      <span id="d-goal"></span><span id="d-exam"></span><span id="d-hours"></span>
+    </div>
+    <div class="task-list" id="task-list"></div>
+  </div>
+</main>
+
+<!-- New Plan Modal -->
+<div class="modal-overlay" id="plan-modal">
+  <div class="modal">
+    <h3>New Study Plan</h3>
+    <div class="form-group"><label>Plan Title</label><input id="p-title" placeholder="e.g. Biology Final Prep" /></div>
+    <div class="form-group"><label>Subject</label><input id="p-subject" placeholder="e.g. Biology" /></div>
+    <div class="form-group"><label>Goal (optional)</label><input id="p-goal" placeholder="e.g. Score 90+" /></div>
+    <div class="form-group"><label>Exam Date (optional)</label><input type="date" id="p-date" /></div>
+    <div class="form-group"><label>Target Study Hours</label><input type="number" id="p-hours" placeholder="40" min="1" /></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closePlanModal()">Cancel</button>
+      <button class="btn-primary" onclick="createPlan()">Create Plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Task Modal -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <h3>Add Task</h3>
+    <div class="form-group"><label>Task Title</label><input id="t-title" placeholder="e.g. Read Chapter 4" /></div>
+    <div class="form-group"><label>Description (optional)</label><textarea id="t-desc" rows="2" placeholder="Details…"></textarea></div>
+    <div class="form-group"><label>Due Date</label><input type="date" id="t-date" /></div>
+    <div class="form-group"><label>Priority</label>
+      <select id="t-priority">
+        <option value="high">High</option>
+        <option value="medium" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeTaskModal()">Cancel</button>
+      <button class="btn-primary" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+let currentPlanId = null;
+
+(async () => {
+  const ok = await API.init();
+  if (!ok) return;
+  const u = API.getUser();
+  document.getElementById("nav-name").textContent  = u.name;
+  document.getElementById("nav-email").textContent = u.email;
+  loadPlans();
+})();
+
+async function loadPlans() {
+  try {
+    const plans = await API.get("/plans");
+    const grid  = document.getElementById("plans-grid");
+    if (plans.length === 0) {
+      grid.innerHTML = '<div class="empty-state">No plans yet. <a href="#" onclick="openNewPlanModal()">Create your first plan →</a></div>';
+      return;
+    }
+    grid.innerHTML = plans.map(p => `
+      <div class="plan-card" onclick="openPlan(${p.id})">
+        <div class="plan-subject">${p.subject}</div>
+        <div class="plan-title">${p.title}</div>
+        <div class="plan-meta">
+          ${p.exam_date ? `<span>📅 ${p.exam_date}</span>` : ""}
+          ${p.total_hours ? `<span>⏱ ${p.total_hours}h target</span>` : ""}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="plan-status ${p.status}">${p.status}</span>
+        </div>
+      </div>`).join("");
+  } catch(e) { console.error(e); }
+}
+
+async function openPlan(id) {
+  currentPlanId = id;
+  try {
+    const plan = await API.get(`/plans/${id}`);
+    document.getElementById("d-subject").textContent = plan.subject;
+    document.getElementById("d-title").textContent   = plan.title;
+    document.getElementById("d-goal").textContent    = plan.goal ? `🎯 ${plan.goal}` : "";
+    document.getElementById("d-exam").textContent    = plan.exam_date ? `📅 ${plan.exam_date}` : "";
+    document.getElementById("d-hours").textContent   = plan.total_hours ? `⏱ ${plan.total_hours}h target` : "";
+    renderTasks(plan.tasks);
+    document.getElementById("list-view").style.display   = "none";
+    document.getElementById("detail-view").style.display = "block";
+  } catch(e) { console.error(e); }
+}
+
+function renderTasks(tasks) {
+  const el = document.getElementById("task-list");
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:24px 0">No tasks yet. Add your first task!</div>';
+    return;
+  }
+  el.innerHTML = tasks.map(t => `
+    <div class="task-item ${t.status === 'done' ? 'done' : ''}" id="task-${t.id}">
+      <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)" />
+      <span class="t-title ${t.status === 'done' ? 'done-text' : ''}">${t.title}</span>
+      <span class="p-badge p-${t.priority}">${t.priority}</span>
+      ${t.due_date ? `<span class="t-date">${t.due_date}</span>` : ""}
+      <button class="del-btn" onclick="deleteTask(${t.id})">🗑</button>
+    </div>`).join("");
+}
+
+async function toggleTask(tid, done) {
+  try {
+    await API.put(`/tasks/${tid}`, { status: done ? "done" : "pending" });
+    openPlan(currentPlanId);
+  } catch(e) { console.error(e); }
+}
+
+async function deleteTask(tid) {
+  if (!confirm("Delete this task?")) return;
+  try { await API.del(`/tasks/${tid}`); openPlan(currentPlanId); } catch(e) { console.error(e); }
+}
+
+function showList() {
+  document.getElementById("list-view").style.display   = "block";
+  document.getElementById("detail-view").style.display = "none";
+  loadPlans();
+}
+
+// Modals
+function openNewPlanModal() { document.getElementById("plan-modal").classList.add("open"); }
+function closePlanModal()   { document.getElementById("plan-modal").classList.remove("open"); }
+function openAddTaskModal() { document.getElementById("task-modal").classList.add("open"); }
+function closeTaskModal()   { document.getElementById("task-modal").classList.remove("open"); }
+
+async function createPlan() {
+  try {
+    await API.post("/plans", {
+      title:       document.getElementById("p-title").value,
+      subject:     document.getElementById("p-subject").value,
+      goal:        document.getElementById("p-goal").value,
+      exam_date:   document.getElementById("p-date").value,
+      total_hours: parseInt(document.getElementById("p-hours").value) || 0,
+    });
+    closePlanModal(); loadPlans();
+  } catch(e) { alert(e.message); }
+}
+
+async function addTask() {
+  try {
+    await API.post(`/plans/${currentPlanId}/tasks`, {
+      title:       document.getElementById("t-title").value,
+      description: document.getElementById("t-desc").value,
+      due_date:    document.getElementById("t-date").value,
+      priority:    document.getElementById("t-priority").value,
+    });
+    closeTaskModal(); openPlan(currentPlanId);
+  } catch(e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

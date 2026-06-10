@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<!--
+=============================================================
+  FILE 11: frontend/ai_chat.html
+  PURPOSE: Live AI chat with StudyBuddy (Claude-powered).
+           Loads conversation history. Sends messages to the
+           Flask backend which calls the Anthropic API.
+           Feels like a real messaging app — like WhatsApp/iMessage.
+=============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy – AI Tutor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing:border-box;margin:0;padding:0; }
+  :root {
+    --ink:#0f1117;--muted:#6b7280;--border:#e5e7eb;--indigo:#4f46e5;
+    --red:#dc2626;--bg:#f8fafc;--card:#fff;--radius:14px;--nav-w:240px;
+    --chat-bg:#f1f5f9;
+  }
+  body { font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh; }
+
+  /* ── nav (same as other pages) ── */
+  nav { width:var(--nav-w);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;position:fixed;top:0;left:0;height:100vh;z-index:10; }
+  .nav-logo { display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:36px; }
+  .nav-logo .icon { width:36px;height:36px;background:var(--indigo);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px; }
+  .nav-logo span { font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700; }
+  .nav-link { display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;transition:all .15s;margin-bottom:4px; }
+  .nav-link:hover { background:#f1f5f9;color:var(--ink); }
+  .nav-link.active { background:#eef2ff;color:var(--indigo);font-weight:600; }
+  .nav-link .ni { font-size:18px;width:22px;text-align:center; }
+  .nav-spacer { flex:1; }
+  .nav-user { padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border); }
+  .nav-user .name { font-weight:600;font-size:14px; }
+  .nav-user .email { font-size:12px;color:var(--muted);margin-top:2px; }
+  .nav-user button { margin-top:10px;width:100%;padding:7px;background:none;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s; }
+  .nav-user button:hover { background:#fee2e2;color:var(--red);border-color:#fca5a5; }
+
+  /* ── chat area ── */
+  .chat-wrapper {
+    margin-left:var(--nav-w); flex:1; display:flex; flex-direction:column;
+    height:100vh;
+  }
+
+  /* top bar */
+  .chat-topbar {
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:16px 28px; display:flex; align-items:center; justify-content:space-between;
+    flex-shrink:0;
+  }
+  .chat-topbar .ai-info { display:flex;align-items:center;gap:12px; }
+  .ai-avatar {
+    width:42px;height:42px;background:linear-gradient(135deg,#4f46e5,#0d9488);
+    border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;
+  }
+  .ai-name { font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px; }
+  .ai-status { font-size:12px;color:#16a34a;display:flex;align-items:center;gap:4px; }
+  .status-dot { width:7px;height:7px;border-radius:50%;background:#16a34a; }
+  .clear-btn {
+    padding:8px 14px;background:none;border:1.5px solid var(--border);border-radius:9px;
+    font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s;
+  }
+  .clear-btn:hover { border-color:var(--red);color:var(--red); }
+
+  /* messages */
+  .messages {
+    flex:1;overflow-y:auto;padding:28px;
+    display:flex;flex-direction:column;gap:16px;background:var(--chat-bg);
+  }
+  .msg { display:flex;gap:10px;max-width:75%; }
+  .msg.user { align-self:flex-end;flex-direction:row-reverse; }
+  .msg.assistant { align-self:flex-start; }
+
+  .msg-avatar {
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+  }
+  .msg.assistant .msg-avatar { background:linear-gradient(135deg,#4f46e5,#0d9488);color:#fff; }
+  .msg.user      .msg-avatar { background:#e0e7ff;color:var(--indigo); }
+
+  .msg-bubble {
+    padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.65;
+    word-break:break-word;
+  }
+  .msg.assistant .msg-bubble {
+    background:var(--card);border:1px solid var(--border);
+    border-bottom-left-radius:4px;color:var(--ink);
+  }
+  .msg.user .msg-bubble {
+    background:var(--indigo);color:#fff;
+    border-bottom-right-radius:4px;
+  }
+  .msg-time { font-size:11px;color:var(--muted);margin-top:4px;text-align:right; }
+  .msg.assistant .msg-time { text-align:left; }
+
+  /* typing indicator */
+  .typing-bubble { display:flex;align-items:center;gap:5px;padding:14px 18px; }
+  .typing-bubble .dot {
+    width:8px;height:8px;border-radius:50%;background:var(--muted);
+    animation:bounce .9s infinite;
+  }
+  .typing-bubble .dot:nth-child(2) { animation-delay:.15s; }
+  .typing-bubble .dot:nth-child(3) { animation-delay:.3s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)} }
+
+  /* welcome */
+  .welcome {
+    text-align:center;padding:40px 20px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    max-width:520px;margin:auto;
+  }
+  .welcome .w-icon { font-size:48px;margin-bottom:16px; }
+  .welcome h3 { font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px; }
+  .welcome p { color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:20px; }
+  .starters { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+  .starter-btn {
+    padding:8px 14px;border:1.5px solid var(--border);border-radius:20px;background:var(--card);
+    font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s;
+  }
+  .starter-btn:hover { border-color:var(--indigo);color:var(--indigo);background:#eef2ff; }
+
+  /* input bar */
+  .input-bar {
+    background:var(--card);border-top:1px solid var(--border);
+    padding:16px 28px;display:flex;gap:12px;align-items:flex-end;flex-shrink:0;
+  }
+  textarea#chat-input {
+    flex:1;padding:12px 16px;border:1.5px solid var(--border);border-radius:12px;
+    font-size:14px;font-family:inherit;resize:none;min-height:48px;max-height:140px;
+    outline:none;transition:border-color .2s;line-height:1.5;color:var(--ink);
+  }
+  textarea#chat-input:focus { border-color:var(--indigo); }
+  .send-btn {
+    width:48px;height:48px;background:var(--indigo);border:none;border-radius:12px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-size:20px;transition:background .2s;flex-shrink:0;
+  }
+  .send-btn:hover { background:#3730a3; }
+  .send-btn:disabled { opacity:.5;cursor:not-allowed; }
+
+  /* markdown-ish formatting inside bubbles */
+  .msg-bubble strong { font-weight:600; }
+  .msg-bubble em     { font-style:italic; }
+  .msg-bubble code   { font-family:monospace;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-size:13px; }
+
+  @media(max-width:700px){nav{display:none;}.chat-wrapper{margin-left:0;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><div class="icon">📚</div><span>StudyBuddy</span></div>
+  <a class="nav-link" href="dashboard.html"><span class="ni">🏠</span> Dashboard</a>
+  <a class="nav-link" href="plans.html"><span class="ni">📋</span> Study Plans</a>
+  <a class="nav-link" href="sessions.html"><span class="ni">⏱️</span> Sessions</a>
+  <a class="nav-link active" href="ai_chat.html"><span class="ni">🤖</span> AI Tutor</a>
+  <a class="nav-link" href="profile.html"><span class="ni">👤</span> Profile</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user">
+    <div class="name" id="nav-name">…</div>
+    <div class="email" id="nav-email"></div>
+    <button onclick="API.logout()">Sign out</button>
+  </div>
+</nav>
+
+<div class="chat-wrapper">
+  <!-- Top bar -->
+  <div class="chat-topbar">
+    <div class="ai-info">
+      <div class="ai-avatar">🤖</div>
+      <div>
+        <div class="ai-name">StudyBuddy AI</div>
+        <div class="ai-status"><div class="status-dot"></div> Online</div>
+      </div>
+    </div>
+    <button class="clear-btn" onclick="clearChat()">🗑 Clear history</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+    <!-- Welcome card shown when no history -->
+    <div class="welcome" id="welcome-card">
+      <div class="w-icon">🧠</div>
+      <h3>Hi! I'm StudyBuddy.</h3>
+      <p>I'm your personal AI tutor — powered by Claude. Ask me anything: explain a concept, help build a study plan, quiz you, or just talk through what you're stuck on.</p>
+      <div class="starters">
+        <button class="starter-btn" onclick="sendStarter('Help me create a study plan for my maths exam next week')">📅 Study plan for maths</button>
+        <button class="starter-btn" onclick="sendStarter('Explain the Pythagorean theorem like I\'m 12')">📐 Explain a concept</button>
+        <button class="starter-btn" onclick="sendStarter('What\'s the best way to memorise vocabulary for Spanish?')">🇪🇸 Memorisation tips</button>
+        <button class="starter-btn" onclick="sendStarter('I have 3 exams in 2 weeks. How do I prioritise?')">⚡ Prioritise my exams</button>
+        <button class="starter-btn" onclick="sendStarter('Quiz me on the causes of World War 1')">🏛 Quiz me</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input bar -->
+  <div class="input-bar">
+    <textarea id="chat-input" placeholder="Ask anything — concepts, study tips, quiz me…" rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send">➤</button>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+let isTyping = false;
+
+(async () => {
+  const ok = await API.init();
+  if (!ok) return;
+  const u = API.getUser();
+  document.getElementById("nav-name").textContent  = u.name;
+  document.getElementById("nav-email").textContent = u.email;
+  loadHistory();
+})();
+
+async function loadHistory() {
+  try {
+    const msgs = await API.get("/ai/history");
+    if (msgs.length > 0) {
+      document.getElementById("welcome-card").remove();
+      msgs.forEach(m => appendMessage(m.role, m.content, m.created_at));
+      scrollToBottom();
+    }
+  } catch(e) { console.error(e); }
+}
+
+function appendMessage(role, content, ts) {
+  const el = document.getElementById("messages");
+  const welcomeCard = document.getElementById("welcome-card");
+  if (welcomeCard) welcomeCard.remove();
+
+  const time = ts ? new Date(ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : "";
+  const avatar = role === "assistant" ? "🤖" : "🧑";
+
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${formatText(content)}</div>
+      ${time ? `<div class="msg-time">${time}</div>` : ""}
+    </div>`;
+  el.appendChild(div);
+  scrollToBottom();
+}
+
+function formatText(text) {
+  // Very basic markdown-like formatting
+  return text
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g,"<em>$1</em>")
+    .replace(/`(.+?)`/g,"<code>$1</code>")
+    .replace(/\n/g,"<br>");
+}
+
+function showTyping() {
+  const el = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg assistant"; div.id = "typing-indicator";
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble">
+      <div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>`;
+  el.appendChild(div); scrollToBottom();
+}
+
+function hideTyping() {
+  const el = document.getElementById("typing-indicator");
+  if (el) el.remove();
+}
+
+function scrollToBottom() {
+  const el = document.getElementById("messages");
+  el.scrollTop = el.scrollHeight;
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 140) + "px";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function sendStarter(text) {
+  document.getElementById("chat-input").value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById("chat-input");
+  const msg   = input.value.trim();
+  if (!msg || isTyping) return;
+
+  input.value = ""; autoResize(input);
+  isTyping = true;
+  document.getElementById("send-btn").disabled = true;
+
+  appendMessage("user", msg, new Date().toISOString());
+  showTyping();
+
+  try {
+    const data = await API.post("/ai/chat", { message: msg });
+    hideTyping();
+    appendMessage("assistant", data.reply, new Date().toISOString());
+  } catch(e) {
+    hideTyping();
+    appendMessage("assistant", `Sorry, I ran into an error: ${e.message}. Check that the backend is running and your API key is set.`, null);
+  } finally {
+    isTyping = false;
+    document.getElementById("send-btn").disabled = false;
+    input.focus();
+  }
+}
+
+async function clearChat() {
+  if (!confirm("Clear all chat history?")) return;
+  try {
+    await API.post("/ai/clear");
+    const el = document.getElementById("messages");
+    el.innerHTML = `
+      <div class="welcome" id="welcome-card">
+        <div class="w-icon">🧠</div>
+        <h3>Chat cleared!</h3>
+        <p>Start a fresh conversation.</p>
+      </div>`;
+  } catch(e) { alert(e.message); }
+}
+</script>
+</body>
+</html>
